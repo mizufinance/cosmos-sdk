@@ -804,8 +804,11 @@ func (app *BaseApp) internalFinalizeBlock(ctx context.Context, req *abci.Request
 	// NOTE: Not all raw transactions may adhere to the sdk.Tx interface, e.g.
 	// vote extensions, so skip those.
 	txResults := make([]*abci.ExecTxResult, 0, len(req.Txs))
+	// Each index goes on the block's own context. On top of the last tx's context, every
+	// tx would add a layer that all later lookups have to go through.
+	blockCtx := app.finalizeBlockState.Context()
 	for txIndex, rawTx := range req.Txs {
-		app.finalizeBlockState.SetContext(app.finalizeBlockState.Context().WithValue(transactionIndexKey{}, uint32(txIndex)))
+		app.finalizeBlockState.SetContext(blockCtx.WithValue(transactionIndexKey{}, uint32(txIndex)))
 		var response *abci.ExecTxResult
 
 		if _, err := app.txDecoder(rawTx); err == nil {
@@ -838,7 +841,7 @@ func (app *BaseApp) internalFinalizeBlock(ctx context.Context, req *abci.Request
 		app.finalizeBlockState.ms = app.finalizeBlockState.ms.SetTracingContext(nil).(storetypes.CacheMultiStore)
 	}
 
-	app.finalizeBlockState.SetContext(app.finalizeBlockState.Context().WithValue(transactionIndexKey{}, nil))
+	app.finalizeBlockState.SetContext(blockCtx)
 	endBlock, err := app.endBlock(app.finalizeBlockState.Context())
 	if err != nil {
 		return nil, err

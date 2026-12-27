@@ -63,8 +63,8 @@ type (
 	}
 )
 
-func NewBaseAppSuite(t *testing.T, opts ...func(*baseapp.BaseApp)) *BaseAppSuite {
-	t.Helper()
+func NewBaseAppSuite(tb testing.TB, opts ...func(*baseapp.BaseApp)) *BaseAppSuite {
+	tb.Helper()
 
 	cdc := codectestutil.CodecOptions{}.NewCodec()
 	baseapptestutil.RegisterInterfaces(cdc.InterfaceRegistry())
@@ -74,8 +74,8 @@ func NewBaseAppSuite(t *testing.T, opts ...func(*baseapp.BaseApp)) *BaseAppSuite
 	logBuffer := new(bytes.Buffer)
 	logger := log.NewLogger(logBuffer, log.ColorOption(false))
 
-	app := baseapp.NewBaseApp(t.Name(), logger, db, txConfig.TxDecoder(), opts...)
-	require.Equal(t, t.Name(), app.Name())
+	app := baseapp.NewBaseApp(tb.Name(), logger, db, txConfig.TxDecoder(), opts...)
+	require.Equal(tb, tb.Name(), app.Name())
 
 	app.SetInterfaceRegistry(cdc.InterfaceRegistry())
 	app.MsgServiceRouter().SetInterfaceRegistry(cdc.InterfaceRegistry())
@@ -85,7 +85,7 @@ func NewBaseAppSuite(t *testing.T, opts ...func(*baseapp.BaseApp)) *BaseAppSuite
 	app.SetTxEncoder(txConfig.TxEncoder())
 
 	// mount stores and seal
-	require.Nil(t, app.LoadLatestVersion())
+	require.Nil(tb, app.LoadLatestVersion())
 
 	return &BaseAppSuite{
 		baseApp:   app,
